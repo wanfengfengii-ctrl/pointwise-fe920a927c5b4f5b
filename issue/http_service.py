@@ -11,7 +11,7 @@ from close.lookup import CompletionLookup
 from editor.workbench import Workbench
 from guide.playback import PlaybackDesk
 from guide.receipts import ReceiptStore
-from guide.requests import PerformRequestLog
+from guide.requests import PerformRequestLog, require_perform_fields
 from hall.catalog import HallCatalog
 from hall.mounts import MountStore
 from hall.receiving import MountReceiver
@@ -75,7 +75,11 @@ def _make_handler(routes):
                 if endpoint is None:
                     raise BusinessError('unknown_endpoint', 404)
                 field_names, action = endpoint
-                arguments = require_fields(self._read_body(), field_names)
+                body = self._read_body()
+                if callable(field_names):
+                    arguments = field_names(body)
+                else:
+                    arguments = require_fields(body, field_names)
                 result = action(**arguments)
             except BusinessError as error:
                 self._reply(error.http_status, error.result)
@@ -138,7 +142,7 @@ def make_hall_handler(database_path, hall, key, desk_port):
 
     return _make_handler({
         '/mount': ({'hall', 'package'}, mount),
-        '/perform': ({'request_id', 'walk_id', 'credential'}, playback.perform),
+        '/perform': (require_perform_fields, playback.perform),
     })
 
 

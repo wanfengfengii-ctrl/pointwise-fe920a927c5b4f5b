@@ -2,6 +2,8 @@ from dataclasses import asdict, dataclass
 import json
 from uuid import uuid4
 
+from editor.routes import actual_path
+from guide.receipts import walk_choice
 from records import canonical_json
 
 
@@ -32,7 +34,9 @@ class CompletionFiling:
 
     def seal(self, connection, obligations, received):
         by_point = {receipt.stop_id: receipt for receipt in received}
-        ordered = [by_point[point].to_record() for point in obligations.path if point in by_point]
+        choice = walk_choice(received)
+        path = obligations.path if choice is None else actual_path(obligations.edition.route, choice)
+        ordered = [by_point[point].to_record() for point in path if point in by_point]
         file = CompletionFile('completion-' + uuid4().hex, obligations.walk_id,
                               obligations.edition.edition_id, ordered)
         connection.execute('INSERT INTO completion_files VALUES (?, ?, ?)',

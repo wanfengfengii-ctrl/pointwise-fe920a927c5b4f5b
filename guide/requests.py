@@ -3,8 +3,21 @@ import json
 from records import BusinessError, canonical_json
 
 
-def normalize_perform_input(walk_id, credential):
-    return canonical_json({'walk_id': walk_id, 'credential': credential})
+PERFORM_FIELDS = {'request_id', 'walk_id', 'credential'}
+
+
+def require_perform_fields(record):
+    if (not isinstance(record, dict) or not PERFORM_FIELDS <= set(record)
+            or set(record) - PERFORM_FIELDS - {'next_stop'}):
+        raise BusinessError('invalid_fields', 400, expected=sorted(PERFORM_FIELDS))
+    return record
+
+
+def normalize_perform_input(walk_id, credential, next_stop=None):
+    parameters = {'walk_id': walk_id, 'credential': credential}
+    if next_stop is not None:
+        parameters['next_stop'] = next_stop
+    return canonical_json(parameters)
 
 
 class PerformRequestLog:

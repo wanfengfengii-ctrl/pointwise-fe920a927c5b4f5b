@@ -105,6 +105,10 @@ def ordered_successors(route, point):
 
 
 def selected_path(route):
+    return actual_path(route)
+
+
+def actual_path(route, choice=None):
     point = route.start
     path = []
     seen = set()
@@ -114,5 +118,10 @@ def selected_path(route):
         path.append(point)
         seen.add(point)
         successors = ordered_successors(route, point)
-        point = successors[0].target if successors else None
+        if not successors:
+            point = None
+        elif len(path) == 1 and choice is not None:
+            point = choice
+        else:
+            point = successors[0].target
     return tuple(path)

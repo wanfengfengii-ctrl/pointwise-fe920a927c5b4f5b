@@ -2,6 +2,6 @@
   "version": 1,
   "kind": "cli",
   "setup": [],
-  "verify": ["python3", "-B", "check_project.py"],
-  "demo": ["python3", "-B", "workday_demo.py"]
+  "verify": ["python3", "-B", "branch_example.py", "verify"],
+  "demo": ["python3", "-B", "branch_example.py", "demo"]
 }

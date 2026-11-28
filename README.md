@@ -41,7 +41,7 @@ python3 -B -m issue.http_service close --db run/close.sqlite --issue-db run/desk
 | `/publish` | 编排 | `draft_id`, `request_id` | `edition_id` 及 `packages.east`、`packages.west` |
 | `/mount` | 本馆 | `hall`, `package` | `readiness` 及是否已向编排台回报的 `reported` |
 | `/admit` | 编排 | `edition_id`, `request_id` | `admission` 内有 `walk_id`、发行、起始馆与首点，待办时有 `missing_halls` |
-| `/perform` | 本馆 | `request_id`, `walk_id`, `credential` | `text`、`receipt`、`handoff`，末站的 `handoff` 为 `null` |
+| `/perform` | 本馆 | `request_id`, `walk_id`, `credential`（首讲可附 `next_stop`） | `text`、`receipt`、`handoff`，末站的 `handoff` 为 `null` |
 | `/collect` | 散场 | `walk_id`, `receipt` | 已收原执号、尚欠点号、完程号 |
 | `/lookup` | 散场 | `walk_id` | 尚欠点号或固定 `completion` |
 
@@ -49,7 +49,7 @@ python3 -B -m issue.http_service close --db run/close.sqlite --issue-db run/desk
 2. 核对先定位字段及引用问题，再检查从起点可达的回边。程序逆序求所有可走分支共同保证的必做点，缺项报告一条可定位的漏讲分支。固定办理按数值最小的后继出发，同序取目标稳定编号较小者。
 3. 核对通过后调用 `/publish`，将返回的两份 `package` 各交给对应馆的 `/mount`。每件含全场点馆和后继依据、本站原文、内容摘要与凭证。草稿修订只影响后续新发布。
 4. 每馆先持久提交，然后尝试向编排台的 `/readiness` 交付原 `readiness`。如果 `reported` 为 `false`，可重送原装载件或用 `{"readiness": 原回报对象}` 重新交回。两馆都报妥后 `/admit` 才签发走览单，待办申请可用原号继续。
-5. 首馆 `/perform` 的 `credential` 为 `{"admission": 原领单对象}`，后站为 `{"handoff": 原续走对象}`。交错馆或串走览返回冲突，对应馆仍可凭原单办理。现场办讲以馆端成功提交为准。
+5. 首馆 `/perform` 的 `credential` 为 `{"admission": 原领单对象}`，后站为 `{"handoff": 原续走对象}`。首讲可附与 `request_id` 同层的 `next_stop`，在起点两个已核准的后继中择一固定本趟支路；省略则沿用原默认走览，详见 `BRANCH_CHOICE.md`。交错馆或串走览返回冲突，对应馆仍可凭原单办理。现场办讲以馆端成功提交为准。
 6. 在本站库重开后，用原请求号及原业务参数重投 `/perform`，取回原正文、原执及后继。参数对象的键序不影响重投。已办同一点换号仍退回。
 7. 向 `/collect` 递交实际原执。散场核对原走览、固定发行、馆点、前序及文本出处。后站原执可以先到，重传仍只认一个原执号。欠项按稳定点号和固定路线顺序计算。
 8. 必做点第一次齐备时冻结当时已收的原执，并按固定路线排序。后收的有效可选点仍进入实收账，访客可继续查阅首次封存的完程件。

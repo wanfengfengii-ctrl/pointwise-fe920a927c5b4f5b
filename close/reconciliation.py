@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from guide.receipts import Receipt, verify_receipt_identity, verify_route_position
+from guide.receipts import Receipt, receipt_path, verify_receipt_identity, verify_route_position, walk_choice
 from issue.admission import Admission
 from issue.editions import Edition
 from records import BusinessError, digest
@@ -33,7 +33,7 @@ def verify_receipt(record, obligations, authenticator, received):
     if receipt.edition_id != edition.edition_id:
         raise BusinessError('receipt_edition_conflict', 409)
     verify_receipt_identity(receipt, authenticator)
-    verify_route_position(receipt, edition.route, obligations.path)
+    verify_route_position(receipt, edition.route, receipt_path(edition.route, receipt))
     if (receipt.package_digest != edition.packages[receipt.hall]['digest']
             or receipt.text_digest != digest(edition.texts[receipt.stop_id])):
         raise BusinessError('receipt_source_conflict', 409)
@@ -41,4 +41,6 @@ def verify_receipt(record, obligations, authenticator, received):
         if prior.receipt_id == receipt.receipt_id or prior.stop_id == receipt.stop_id:
             if prior != receipt:
                 raise BusinessError('contradictory_receipt', 409)
+    if received and walk_choice(received) != receipt.choice:
+        raise BusinessError('contradictory_receipt', 409)
     return receipt

@@ -1,7 +1,12 @@
 from dataclasses import asdict, dataclass
 import json
 
-from records import BusinessError, HALLS, canonical_json, digest, require_fields, require_identifier
+from editor.routes import actual_path, selected_path
+from records import BusinessError, HALLS, canonical_json, digest, require_identifier
+
+
+RECEIPT_FIELDS = {'receipt_id', 'walk_id', 'edition_id', 'hall', 'stop_id',
+                  'position', 'previous_id', 'package_digest', 'text_digest', 'proof'}
 
 
 @dataclass(frozen=True)
@@ -16,9 +21,13 @@ class Receipt:
     package_digest: str
     text_digest: str
     proof: str
+    choice: str | None = None
 
     def to_record(self):
-        return asdict(self)
+        record = asdict(self)
+        if self.choice is None:
+            del record['choice']
+        return record
 
     def signed_fields(self):
         record = self.to_record()
@@ -27,12 +36,15 @@ class Receipt:
 
     @classmethod
     def from_record(cls, record):
-        require_fields(record, {'receipt_id', 'walk_id', 'edition_id', 'hall', 'stop_id',
-                                'position', 'previous_id', 'package_digest', 'text_digest', 'proof'}, 422)
+        if (not isinstance(record, dict) or not RECEIPT_FIELDS <= set(record)
+                or set(record) - RECEIPT_FIELDS - {'choice'}):
+            raise BusinessError('invalid_fields', 422, expected=sorted(RECEIPT_FIELDS))
         for field in ('receipt_id', 'walk_id', 'edition_id', 'stop_id', 'package_digest', 'text_digest'):
             require_identifier(record[field], field)
         if record['previous_id'] is not None:
             require_identifier(record['previous_id'], 'previous_id')
+        if 'choice' in record:
+            require_identifier(record['choice'], 'choice')
         if type(record['position']) is not int or record['position'] < 0 or record['hall'] not in HALLS:
             raise BusinessError('invalid_receipt_position_or_hall', 422)
         return cls(**record)
@@ -61,6 +73,22 @@ def verify_route_position(receipt, route, path):
         previous_id = receipt_number(receipt.walk_id, receipt.edition_id, route.halls[previous], previous)
     if receipt.previous_id != previous_id:
         raise BusinessError('receipt_predecessor_conflict', 409)
+
+
+def walk_choice(received):
+    for receipt in received:
+        if receipt.choice is not None:
+            return receipt.choice
+    return None
+
+
+def receipt_path(route, receipt):
+    if receipt.choice is None:
+        return selected_path(route)
+    targets = {edge.target for edge in route.edges.get(route.start, ())}
+    if receipt.choice not in targets:
+        raise BusinessError('receipt_choice_conflict', 409)
+    return actual_path(route, receipt.choice)
 
 
 class ReceiptStore:
