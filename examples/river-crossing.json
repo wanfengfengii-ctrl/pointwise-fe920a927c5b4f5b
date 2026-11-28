@@ -1,0 +1,8 @@
+{
+  "start": "O",
+  "required": ["O", "W"],
+  "stops": [
+    {"id": "O", "hall": "east", "text": "东岸居民曾以木船送信。", "next": [{"order": 1, "to": "W"}]},
+    {"id": "W", "hall": "west", "text": "西岸见证者记得船灯亮起。", "next": []}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "start": "O",
+  "required": ["O", "T"],
+  "stops": [
+    {"id": "O", "hall": "east", "text": "从东岸码头开始。", "next": [{"order": 1, "to": "X"}, {"order": 2, "to": "Y"}]},
+    {"id": "X", "hall": "west", "text": "船工回忆夜渡。", "next": [{"order": 1, "to": "W"}]},
+    {"id": "Y", "hall": "west", "text": "邮差回忆送信。", "next": [{"order": 1, "to": "W"}]},
+    {"id": "W", "hall": "west", "text": "在旧船灯展柜前汇合。", "next": [{"order": 1, "to": "T"}]},
+    {"id": "T", "hall": "west", "text": "两岸受访者的合录。", "next": []}
+  ]
+}
